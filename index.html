@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Brand Palette</title>
+  <style>
+    :root {
+      --bg: #0e0f12;
+      --panel: #14161b;
+      --text: #e9edf2;
+      --muted: #a7b0bb;
+      --stroke: #232833;
+      --radius: 14px;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      --sans: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji","Segoe UI Emoji";
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: var(--sans);
+      background: radial-gradient(1200px 700px at 20% -10%, #1a1f2a 0%, var(--bg) 55%);
+      color: var(--text);
+    }
+    .wrap { max-width: 1100px; margin: 24px auto; padding: 0 16px 28px; }
+    h1 { font-size: 20px; font-weight: 650; margin: 0 0 12px; letter-spacing: 0.2px; }
+    .sub { color: var(--muted); margin: 0 0 18px; font-size: 13px; line-height: 1.4; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+    @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
+    .section {
+      background: rgba(20,22,27,0.75);
+      border: 1px solid var(--stroke);
+      border-radius: var(--radius);
+      padding: 14px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.25);
+      backdrop-filter: blur(6px);
+    }
+    .section h2 { margin: 0 0 10px; font-size: 14px; font-weight: 650; color: #dbe3ec; }
+    .card {
+      border: 1px solid var(--stroke);
+      border-radius: 12px;
+      overflow: hidden;
+      margin: 10px 0;
+      background: #0f1116;
+    }
+    .row { display: flex; gap: 12px; padding: 12px; align-items: stretch; }
+    .swatch {
+      width: 92px;
+      border-radius: 10px;
+      border: 1px solid rgba(255,255,255,0.10);
+      position: relative;
+      flex: 0 0 auto;
+      overflow: hidden;
+    }
+    .swatch .label {
+      position: absolute;
+      left: 8px;
+      bottom: 8px;
+      right: 8px;
+      font-size: 12px;
+      font-weight: 650;
+      line-height: 1.1;
+      text-shadow: 0 2px 10px rgba(0,0,0,0.35);
+      opacity: 0.92;
+    }
+    .meta { flex: 1 1 auto; min-width: 0; }
+    .name { font-weight: 700; letter-spacing: 0.2px; margin: 0 0 8px; }
+    .kv {
+      display: grid;
+      grid-template-columns: 92px 1fr;
+      row-gap: 6px;
+      column-gap: 10px;
+      font-family: var(--mono);
+      font-size: 12px;
+      color: #cdd6e0;
+    }
+    .k { color: var(--muted); font-family: var(--sans); font-size: 12px; }
+    .val { display: flex; gap: 8px; align-items: center; min-width: 0; }
+    code {
+      font-family: var(--mono);
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.08);
+      padding: 2px 6px;
+      border-radius: 8px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      display: inline-block;
+      max-width: 100%;
+    }
+    button.copy {
+      border: 1px solid rgba(255,255,255,0.12);
+      background: rgba(255,255,255,0.06);
+      color: #e9edf2;
+      border-radius: 10px;
+      padding: 5px 8px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    button.copy:active { transform: translateY(1px); }
+    .hint {
+      padding: 0 12px 12px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+    .toast {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(20,22,27,0.95);
+      border: 1px solid rgba(255,255,255,0.12);
+      color: var(--text);
+      padding: 10px 12px;
+      border-radius: 12px;
+      font-size: 13px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 180ms ease;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>Colour breakdowns</h1>
+    <p class="sub">Swatches + HEX, RGB, HSL, CMYK (and quick copy buttons). Embed this page in Notion for a “living palette”.</p>
+
+    <div class="grid">
+      <div class="section">
+        <h2>Primary colours</h2>
+        <div id="primary"></div>
+      </div>
+      <div class="section">
+        <h2>Secondary colours</h2>
+        <div id="secondary"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast">Copied</div>
+
+  <script>
+    const palette = {
+      primary: [
+        { name: "Charcoal", hex: "#1D1D1D" },
+        { name: "Blue", hex: "#0966FF" },
+        { name: "Green", hex: "#32D6B8" },
+        { name: "Pink", hex: "#FE0D51" },
+        { name: "Electric Violet", hex: "#7A5BFF" },
+        { name: "Yellow", hex: "#FFD204" }
+      ],
+      secondary: [
+        { name: "Black", hex: "#08090A" },
+        { name: "LT. Grey", hex: "#8B8F97" },
+        { name: "Bright Green", hex: "#27D1A9" },
+        { name: "Olive", hex: "#8EB952" },
+        { name: "Pastel Violet", hex: "#BFBFF4" },
+        { name: "Orange", hex: "#FFA245" }
+      ]
+    };
+
+    const hexToRgb = (hex) => {
+      const h = hex.replace("#","").trim();
+      const n = parseInt(h, 16);
+      return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 };
+    };
+
+    const rgbToHsl = ({r,g,b}) => {
+      let R=r/255, G=g/255, B=b/255;
+      const max = Math.max(R,G,B), min = Math.min(R,G,B);
+      let h=0, s=0, l=(max+min)/2;
+      const d = max-min;
+      if (d !== 0) {
+        s = d / (1 - Math.abs(2*l - 1));
+        switch(max) {
+          case R: h = ((G - B) / d) % 6; break;
+          case G: h = (B - R) / d + 2; break;
+          case B: h = (R - G) / d + 4; break;
+        }
+        h *= 60;
+        if (h < 0) h += 360;
+      }
+      return { h: Math.round(h), s: Math.round(s*100), l: Math.round(l*100) };
+    };
+
+    const rgbToCmyk = ({r,g,b}) => {
+      if (r===0 && g===0 && b===0) return { c:0, m:0, y:0, k:100 };
+      const R=r/255, G=g/255, B=b/255;
+      const k = 1 - Math.max(R,G,B);
+      const c = (1 - R - k) / (1 - k);
+      const m = (1 - G - k) / (1 - k);
+      const y = (1 - B - k) / (1 - k);
+      return {
+        c: Math.round(c*100),
+        m: Math.round(m*100),
+        y: Math.round(y*100),
+        k: Math.round(k*100)
+      };
+    };
+
+    const relLuminance = ({r,g,b}) => {
+      const f = (u) => {
+        u /= 255;
+        return (u <= 0.04045) ? (u/12.92) : Math.pow((u+0.055)/1.055, 2.4);
+      };
+      const R=f(r), G=f(g), B=f(b);
+      return 0.2126*R + 0.7152*G + 0.0722*B;
+    };
+
+    const contrastRatio = (rgb1, rgb2) => {
+      const L1 = relLuminance(rgb1);
+      const L2 = relLuminance(rgb2);
+      const hi = Math.max(L1, L2);
+      const lo = Math.min(L1, L2);
+      return (hi + 0.05) / (lo + 0.05);
+    };
+
+    const pickTextColor = (rgb) => {
+      const white = {r:255,g:255,b:255};
+      const black = {r:0,g:0,b:0};
+      return (contrastRatio(rgb, white) >= contrastRatio(rgb, black)) ? "#FFFFFF" : "#0B0C0F";
+    };
+
+    const toast = (msg) => {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.add("show");
+      setTimeout(() => t.classList.remove("show"), 900);
+    };
+
+    const copy = async (text) => {
+      try {
+        await navigator.clipboard.writeText(text);
+        toast(`Copied: ${text}`);
+      } catch {
+        toast("Copy failed (browser permissions)");
+      }
+    };
+
+    const makeCard = ({name, hex}) => {
+      const rgb = hexToRgb(hex);
+      const hsl = rgbToHsl(rgb);
+      const cmyk = rgbToCmyk(rgb);
+      const textColor = pickTextColor(rgb);
+
+      const card = document.createElement("div");
+      card.className = "card";
+
+      card.innerHTML = `
+        <div class="row">
+          <div class="swatch" style="background:${hex}">
+            <div class="label" style="color:${textColor}">${name}</div>
+          </div>
+          <div class="meta">
+            <div class="name">${name}</div>
+            <div class="kv">
+              <div class="k">HEX</div>
+              <div class="val"><code>${hex.toUpperCase()}</code><button class="copy" data-copy="${hex.toUpperCase()}">Copy</button></div>
+
+              <div class="k">RGB</div>
+              <div class="val"><code>${rgb.r}, ${rgb.g}, ${rgb.b}</code><button class="copy" data-copy="${rgb.r}, ${rgb.g}, ${rgb.b}">Copy</button></div>
+
+              <div class="k">HSL</div>
+              <div class="val"><code>${hsl.h}°, ${hsl.s}%, ${hsl.l}%</code><button class="copy" data-copy="${hsl.h}°, ${hsl.s}%, ${hsl.l}%">Copy</button></div>
+
+              <div class="k">CMYK</div>
+              <div class="val"><code>${cmyk.c}, ${cmyk.m}, ${cmyk.y}, ${cmyk.k}</code><button class="copy" data-copy="${cmyk.c}, ${cmyk.m}, ${cmyk.y}, ${cmyk.k}">Copy</button></div>
+            </div>
+          </div>
+        </div>
+        <div class="hint">Suggested on-swatch text: <code>${textColor}</code></div>
+      `;
+
+      card.querySelectorAll("button.copy").forEach(btn => {
+        btn.addEventListener("click", () => copy(btn.getAttribute("data-copy")));
+      });
+
+      return card;
+    };
+
+    const render = (id, items) => {
+      const root = document.getElementById(id);
+      items.forEach(c => root.appendChild(makeCard(c)));
+    };
+
+    render("primary", palette.primary);
+    render("secondary", palette.secondary);
+  </script>
+</body>
+</html>
+
